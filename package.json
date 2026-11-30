@@ -11,7 +11,8 @@
     "check": "node --check src/app.js && node --check src/model.js && npm test",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "compile": "tsc -p tsconfig.json"
+    "compile": "tsc -p tsconfig.json",
+    "coverage": "node tools/coverage/run.mjs"
   },
   "engines": {
     "node": ">=18"
