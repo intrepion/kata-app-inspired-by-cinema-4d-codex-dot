@@ -84,4 +84,38 @@ test('scene controls preserve edits on cancelled replacement and render/export t
  assert.equal(state().yaw,lastYaw+5);
  assert.equal(state().pitch,beforeLarge.pitch);
 
+ const beforeCancel=state();
+ canvas.onpointermove({clientX:50,clientY:20});
+ canvas.onpointerdown({clientX:0,clientY:0,pointerId:8});
+ canvas.onpointermove({clientX:10,clientY:5});
+ canvas.onpointercancel();
+ canvas.onpointerup();
+ assert.deepEqual(state(),beforeCancel,'cancelled gestures do not persist');
+ for(const key of ['+','-','Escape']) {
+  let prevented=false;
+  canvas.callbacks.keydown({key,preventDefault(){prevented=true}});
+  assert.equal(prevented,key!=='Escape');
+ }
+ el('#resetView').onclick();
+ assert.deepEqual([state().yaw,state().pitch],[38,29]);
+ const preserved=state();
+ approve=false;
+ file.value='chosen'; file.files=[{size:90,text:async()=>JSON.stringify(preset('orbit'))}];
+ await file.onchange({target:file});
+ assert.equal(file.value,'');
+ assert.deepEqual(state(),preserved,'declining a valid import retains camera edits');
+ file.files=[]; await file.onchange({target:file});
+ assert.deepEqual(state(),preserved);
+ count.callbacks.pointerdown();count.value='20';count.callbacks.input();
+ count.value='21';count.callbacks.input();count.callbacks.change();
+ assert.equal(state().count,21);
+ el('#undo').onclick();assert.deepEqual(state(),preserved,'drag history stores one original state');
+ el('#redo').onclick();assert.equal(state().count,21);
+ for(let i=0;i<51;i++){
+  const name=el('#projectName');name.value='Composition '+i;name.onchange({target:name});
+ }
+ for(let i=0;i<51;i++)el('#undo').onclick();
+ assert.equal(state().name,'Composition 0');
+ assert.equal(el('#undo').disabled,true);
+
 });
