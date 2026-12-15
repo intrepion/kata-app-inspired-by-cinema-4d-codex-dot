@@ -95,6 +95,9 @@ if (out) {
       map.merge(raw);
     }
     if (observed.size !== files.length) throw new Error('Missing authored runtime observations.');
+    const details = process.env.ORBITWEAVE_COVERAGE_DETAILS;
+    if (details) fs.writeFileSync(details, JSON.stringify(map.toJSON(), null, 2) + '\n');
+
     for (const kind of ['lines', 'branches']) {
       const { covered, total } = map.getCoverageSummary()[kind];
       console.log(`First-party app ${kind}: ${covered}/${total} (${(100 * covered / total).toFixed(2)}%)`);

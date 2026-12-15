@@ -22,3 +22,8 @@ jobs:
         run: npm ci --prefix tools/coverage --ignore-scripts --no-audit --no-fund
       - name: Test and report authored source
         run: npm run coverage
+      - name: Smoke-test the shipped browser editor
+        continue-on-error: true
+        run: |
+          npm exec --prefix tools/coverage -- playwright install --with-deps chromium --only-shell
+          npm --prefix tools/coverage run test:browser
