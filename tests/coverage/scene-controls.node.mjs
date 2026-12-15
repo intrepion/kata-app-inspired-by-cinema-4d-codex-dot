@@ -18,7 +18,7 @@ test('scene controls preserve edits on cancelled replacement and render/export t
  };
  const orbit=el('orbit'), helix=el('helix'); orbit.dataset.preset='orbit';helix.dataset.layout='helix';
  const canvas=el('#canvas'); const doc={
-  querySelector:el,querySelectorAll:s=>s==='[data-preset]'?[orbit]:[helix],
+  querySelector:id=>['#yaw','#pitch','#seed','#speedValue'].includes(id)?null:el(id),querySelectorAll:s=>s==='[data-preset]'?[orbit]:[helix],
   activeElement:{tagName:'BODY'},
   createElement(tag){if(tag==='a')return {click(){saved.push(this.download)}}; return exportedCanvas={getContext:()=>ctx,toBlob(cb,type){assert.equal(type,'image/png');cb(blobError?null:new Blob(['test']));}};}
  };
@@ -35,6 +35,12 @@ test('scene controls preserve edits on cancelled replacement and render/export t
  const state=()=>JSON.parse(store.get('kata-orbitweave-v1'));
  assert.match(el('#status').textContent,/Could not restore/);
  resize();assert.equal(canvas.width,1000);assert.equal(canvas.height,600);
+ window.devicePixelRatio=undefined;resize();
+ assert.equal(canvas.width,500);assert.equal(canvas.height,300);
+ assert.match(el('#twistValue').textContent,/°$/);
+ const previousStartSize=el('#objectCount').textContent;
+ events.keydown({ctrlKey:true,shiftKey:true,key:'z',preventDefault:noop});
+ assert.equal(el('#objectCount').textContent,previousStartSize);
  const count=el('#count'); count.value='12';count.callbacks.input();count.callbacks.change();
  assert.equal(state().count,12);assert.match(el('#objectCount').textContent,/12/);
  orbit.onclick();assert.equal(state().count,12);
@@ -49,7 +55,10 @@ test('scene controls preserve edits on cancelled replacement and render/export t
  el('#play').onclick();assert.equal(el('#play').attrs['aria-label'],'Pause motion');
  raf(performance.now()+250);assert.notEqual(el('#phase').value,'0');
  el('#rewind').onclick();assert.equal(el('#phase').value,'0');
+ const pending=raf;
  el('#play').onclick();assert.equal(el('#play').attrs['aria-label'],'Play motion');
+ pending(performance.now()+800);
+ assert.equal(el('#phase').value,'0','a late canceled animation callback cannot advance the scene');
  el('#export').onclick();assert.deepEqual([exportedCanvas.width,exportedCanvas.height],[1800,1200]);assert.equal(saved.at(-1),'orbitweave-frame.png');
  blobError=true;el('#export').onclick();assert.match(el('#status').textContent,/PNG export failed/);assert.equal(saved.length,1);
  const file=el('#file');file.value='project'; file.files=[{size:90,text:async()=>JSON.stringify(preset('helix'))}];
@@ -70,6 +79,7 @@ test('scene controls preserve edits on cancelled replacement and render/export t
  assert.equal(el('#play').attrs['aria-label'],'Pause motion');
  assert.equal(key({code:'Space'}),true);
  assert.equal(el('#play').attrs['aria-label'],'Play motion');
+ assert.equal(key({key:'q',code:'KeyQ'}),false);
  const name=el('#projectName');name.value='  ';name.onchange({target:name});
  assert.equal(state().name,'Untitled composition');
  assert.equal(key({metaKey:true,key:'z'}),true);

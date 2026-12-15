@@ -9,3 +9,12 @@ test('projection preserves origin and finite depth',()=>{assert.deepEqual(projec
 test('pseudo random stays bounded and deterministic',()=>{for(let i=0;i<200;i++){assert.equal(random(42,i),random(42,i));assert.ok(random(42,i)>=0&&random(42,i)<1);}});
 test('rejects malformed imports and every invalid numeric bound',()=>{assert.throws(()=>validate({}));for(const [id,[min,max]]of Object.entries(LIMITS)){assert.throws(()=>validate({...preset(),[id]:min-1}));assert.throws(()=>validate({...preset(),[id]:max+1}));assert.throws(()=>validate({...preset(),[id]:NaN}));}assert.throws(()=>validate({...preset(),layout:'injection'}));assert.throws(()=>validate({...preset(),wave:'true'}));});
 test('rejects fractional clone count and strips extra data',()=>{assert.throws(()=>validate({...preset(),count:44.2}));assert.equal(validate({...preset(),extra:'discard'}).extra,undefined);});
+
+
+test('project imports reject null, invalid names, and unsupported playback speeds',()=>{
+ assert.throws(()=>validate(null),/Orbitweave version 1/);
+ assert.throws(()=>validate({...preset(),name:42}),/Invalid project name/);
+ assert.throws(()=>validate({...preset(),name:'x'.repeat(101)}),/Invalid project name/);
+ assert.throws(()=>validate({...preset(),speed:.75}),/Invalid playback speed/);
+ for(const speed of [.25,.5,1,2])assert.equal(validate({...preset(),speed}).speed,speed);
+});
